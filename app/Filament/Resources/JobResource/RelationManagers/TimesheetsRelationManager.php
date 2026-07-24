@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\JobResource\RelationManagers;
 
+use App\Enums\JobStatus;
+use App\Models\Job;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -76,6 +78,18 @@ class TimesheetsRelationManager extends RelationManager
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
-            ]);
+            ])
+            ->emptyStateIcon('heroicon-o-clock')
+            ->emptyStateHeading('No hours logged yet')
+            ->emptyStateDescription(function () {
+                /** @var Job $job */
+                $job = $this->getOwnerRecord();
+
+                return match ($job->status) {
+                    JobStatus::Open => 'Nothing to log until this job is scheduled and staffed.',
+                    JobStatus::Scheduled => 'Work hasn\'t started — hours will show here once a technician logs time.',
+                    default => 'Add the first entry once a technician has time to log.',
+                };
+            });
     }
 }

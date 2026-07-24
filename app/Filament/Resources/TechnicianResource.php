@@ -14,6 +14,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\CreateAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\ViewAction;
@@ -76,7 +77,9 @@ class TechnicianResource extends Resource
                         TextEntry::make('start_date')->date('d M Y')->placeholder('—'),
                         TextEntry::make('total_hours')
                             ->label('Total hours logged')
-                            ->state(fn (Technician $record) => number_format($record->totalHours(), 1)),
+                            ->state(fn (Technician $record) => $record->totalHours() === 0.0
+                                ? 'None yet'
+                                : number_format($record->totalHours(), 1)),
                     ]),
             ]);
     }
@@ -118,7 +121,13 @@ class TechnicianResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateIcon('heroicon-o-users')
+            ->emptyStateHeading(fn () => Technician::query()->count() === 0 ? 'No technicians yet' : 'No technicians match this filter')
+            ->emptyStateDescription(fn () => Technician::query()->count() === 0
+                ? 'Add the first technician, or import the workbook to load the real staff list.'
+                : 'Try a different filter.')
+            ->emptyStateActions(Technician::query()->count() === 0 ? [CreateAction::make()] : []);
     }
 
     public static function getRelations(): array

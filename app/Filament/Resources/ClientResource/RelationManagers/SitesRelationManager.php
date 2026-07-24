@@ -45,6 +45,12 @@ class SitesRelationManager extends RelationManager
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
+            ])
+            ->emptyStateIcon('heroicon-o-map-pin')
+            ->emptyStateHeading('No sites yet')
+            ->emptyStateDescription('Add the first address this client works from — jobs are booked against a site.')
+            ->emptyStateActions([
+                CreateAction::make(),
             ]);
     }
 }

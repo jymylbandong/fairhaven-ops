@@ -23,6 +23,14 @@ Timesheet) — see [data-model.md](data-model.md) for the reasoning. The import 
 (`php artisan import:workbook`) implements every decision in [findings.md](findings.md)
 directly, so the two documents describe the same logic rather than diverging over time.
 
+Empty states are context-aware rather than a generic "No records" everywhere: an unstarted
+job's Timesheets panel explains *why* there's nothing there yet (different wording for
+Open vs. Scheduled), an inactive technician's work history reads differently from an active
+one with no hours yet, and the Outstanding tab says "Nothing outstanding" rather than
+looking broken when every job is done. Two of these are exercised by real records in the
+data (J-3029 has no timesheets; Ben Cartwright is inactive with no history), so the tests
+for them aren't synthetic.
+
 ## What was left out
 
 - **Sites as a top-level nav item.** Managed only through the Client they belong to

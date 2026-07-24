@@ -39,6 +39,15 @@ class JobsRelationManager extends RelationManager
                     ->label('Open')
                     ->url(fn ($record) => JobResource::getUrl('view', ['record' => $record])),
             ])
-            ->headerActions([]);
+            ->headerActions([])
+            ->emptyStateIcon('heroicon-o-wrench-screwdriver')
+            ->emptyStateHeading('No job history yet')
+            ->emptyStateDescription('Jobs booked for this client will show up here.')
+            ->emptyStateActions([
+                Action::make('createJob')
+                    ->label('Book a job')
+                    ->icon('heroicon-o-plus')
+                    ->url(fn () => JobResource::getUrl('create')),
+            ]);
     }
 }

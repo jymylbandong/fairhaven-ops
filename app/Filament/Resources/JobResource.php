@@ -19,6 +19,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Tables\Actions\CreateAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -141,10 +142,16 @@ class JobResource extends Resource
                         TextEntry::make('leadTechnician.name')->label('Lead technician')->placeholder('Unassigned'),
                         TextEntry::make('total_hours')
                             ->label('Total hours logged')
-                            ->state(fn (Job $record) => number_format($record->totalHours(), 1)),
+                            ->state(fn (Job $record) => $record->totalHours() === 0.0
+                                ? 'None yet'
+                                : number_format($record->totalHours(), 1)),
                         TextEntry::make('labour_cost')
                             ->label('Labour cost')
                             ->state(function (Job $record) {
+                                if ($record->totalHours() === 0.0) {
+                                    return 'No hours logged yet';
+                                }
+
                                 $cost = $record->labourCost();
 
                                 return $cost === null
@@ -234,7 +241,33 @@ class JobResource extends Resource
                 \Filament\Tables\Actions\BulkActionGroup::make([
                     \Filament\Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateIcon('heroicon-o-wrench-screwdriver')
+            ->emptyStateHeading(function (Table $table) {
+                $livewire = $table->getLivewire();
+
+                if (property_exists($livewire, 'activeTab') && $livewire->activeTab === 'outstanding') {
+                    return 'Nothing outstanding';
+                }
+
+                return Job::query()->count() === 0 ? 'No jobs yet' : 'No jobs match this view';
+            })
+            ->emptyStateDescription(function (Table $table) {
+                $livewire = $table->getLivewire();
+
+                if (property_exists($livewire, 'activeTab') && $livewire->activeTab === 'outstanding') {
+                    return 'Every job is complete — check the All Jobs tab for the full list.';
+                }
+
+                return Job::query()->count() === 0
+                    ? 'Create the first job, or import the workbook to load the real job book.'
+                    : 'Try a different search or filter.';
+            })
+            ->emptyStateActions(
+                (property_exists($table->getLivewire(), 'activeTab') && $table->getLivewire()->activeTab === 'outstanding')
+                    ? []
+                    : (Job::query()->count() === 0 ? [CreateAction::make()] : [])
+            );
     }
 
     public static function getRelations(): array

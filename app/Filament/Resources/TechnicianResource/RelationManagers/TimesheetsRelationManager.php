@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TechnicianResource\RelationManagers;
 
 use App\Filament\Resources\JobResource;
+use App\Models\Technician;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -38,6 +39,16 @@ class TimesheetsRelationManager extends RelationManager
                     ->label('Open job')
                     ->url(fn ($record) => JobResource::getUrl('view', ['record' => $record->job_id])),
             ])
-            ->headerActions([]);
+            ->headerActions([])
+            ->emptyStateIcon('heroicon-o-clock')
+            ->emptyStateHeading('No hours logged')
+            ->emptyStateDescription(function () {
+                /** @var Technician $technician */
+                $technician = $this->getOwnerRecord();
+
+                return $technician->active
+                    ? 'Nothing on file yet — hours will show here once they log time on a job.'
+                    : 'No work on record for this technician.';
+            });
     }
 }

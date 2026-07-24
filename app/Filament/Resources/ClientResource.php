@@ -13,6 +13,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\CreateAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\ViewAction;
@@ -87,6 +88,12 @@ class ClientResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+            ])
+            ->emptyStateIcon('heroicon-o-building-office-2')
+            ->emptyStateHeading('No clients yet')
+            ->emptyStateDescription('Add the first client, or import the workbook to load the real client list.')
+            ->emptyStateActions([
+                CreateAction::make(),
             ]);
     }
 

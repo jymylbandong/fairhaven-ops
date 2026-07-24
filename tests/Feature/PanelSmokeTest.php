@@ -3,8 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\JobStatus;
+use App\Filament\Resources\ClientResource\RelationManagers\JobsRelationManager as ClientJobsRelationManager;
+use App\Filament\Resources\ClientResource\RelationManagers\SitesRelationManager;
 use App\Filament\Resources\JobResource\Pages\CreateJob;
 use App\Filament\Resources\JobResource\Pages\EditJob;
+use App\Filament\Resources\JobResource\Pages\ViewJob;
+use App\Filament\Resources\JobResource\RelationManagers\TimesheetsRelationManager as JobTimesheetsRelationManager;
+use App\Filament\Resources\TechnicianResource\Pages\ViewTechnician;
+use App\Filament\Resources\TechnicianResource\RelationManagers\TimesheetsRelationManager as TechnicianTimesheetsRelationManager;
 use App\Models\Client;
 use App\Models\Job;
 use App\Models\Site;
@@ -135,5 +141,67 @@ class PanelSmokeTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertNull($job->refresh()->date_completed);
+    }
+
+    public function test_outstanding_tab_shows_a_nothing_outstanding_empty_state_when_everything_is_complete(): void
+    {
+        $this->actingAs($this->user);
+
+        Job::query()->update([
+            'status' => JobStatus::Complete->value,
+            'date_completed' => '2026-01-01',
+        ]);
+
+        Livewire::test(\App\Filament\Resources\JobResource\Pages\ListJobs::class)
+            ->assertSee('Nothing outstanding');
+    }
+
+    public function test_an_unstarted_job_shows_a_context_aware_empty_timesheets_state(): void
+    {
+        $this->actingAs($this->user);
+
+        // J-3029: Open, unassigned, no timesheets — see docs/findings.md.
+        $job = Job::query()->where('job_no', 'J-3029')->firstOrFail();
+        $this->assertSame(0, $job->timesheets()->count());
+
+        Livewire::test(JobTimesheetsRelationManager::class, [
+            'ownerRecord' => $job,
+            'pageClass' => ViewJob::class,
+        ])->assertSee('Nothing to log until this job is scheduled and staffed.');
+    }
+
+    public function test_an_inactive_technician_with_no_hours_shows_a_distinct_empty_state(): void
+    {
+        $this->actingAs($this->user);
+
+        $technician = Technician::query()->where('name', 'Ben Cartwright')->firstOrFail();
+        $this->assertFalse($technician->active);
+        $this->assertSame(0, $technician->timesheets()->count());
+
+        Livewire::test(TechnicianTimesheetsRelationManager::class, [
+            'ownerRecord' => $technician,
+            'pageClass' => ViewTechnician::class,
+        ])->assertSee('No work on record for this technician.');
+    }
+
+    public function test_a_client_with_no_sites_or_job_history_shows_empty_states(): void
+    {
+        $this->actingAs($this->user);
+
+        $client = Client::query()->create([
+            'name' => 'Brand New Client',
+            'phone' => '0400 000 000',
+            'email' => 'new@example.com',
+        ]);
+
+        Livewire::test(SitesRelationManager::class, [
+            'ownerRecord' => $client,
+            'pageClass' => \App\Filament\Resources\ClientResource\Pages\ViewClient::class,
+        ])->assertSee('No sites yet');
+
+        Livewire::test(ClientJobsRelationManager::class, [
+            'ownerRecord' => $client,
+            'pageClass' => \App\Filament\Resources\ClientResource\Pages\ViewClient::class,
+        ])->assertSee('No job history yet');
     }
 }
